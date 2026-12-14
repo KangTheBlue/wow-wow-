@@ -45,6 +45,7 @@
     .spoiler-blur.revealed { filter: none; background: transparent; padding: 0; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pbadge { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; font-size: 11px; line-height: 18px; border-radius: 99px; background: rgba(56,189,248,.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,.35); vertical-align: middle; user-select: none; -webkit-user-select: none; cursor: pointer; text-align: left; font-family: inherit; }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 pb-20">
@@ -140,6 +141,12 @@
 
       <!-- End of Chapter Interaction: Vote & Navigation -->
       <div class="mt-10 pt-6 border-t border-border space-y-6 pb-24">
+        <!-- Tổng vote & bình luận của cả truyện -->
+        <div class="flex items-center justify-center gap-4 text-[11px] text-gray-400">
+          <span>Cả truyện:</span>
+          <span class="text-rose-300">♥ <b id="novel-total-votes">0</b> vote</span>
+          <span class="text-sky-300">💬 <b id="novel-total-cmts">0</b> bình luận</span>
+        </div>
         <div class="flex items-center justify-between gap-2">
           <button onclick="prevChapter()" id="btn-prev-chap" class="flex-1 py-2.5 px-3 rounded-xl bg-card border border-border text-xs font-medium text-gray-300 disabled:opacity-40 active:scale-95">
             ← Chương trước
@@ -192,6 +199,24 @@
     </div>
   </section>
 
+  <!-- VIEW: GLOBAL CHAT -->
+  <main id="view-chat" class="hidden fixed inset-x-0 z-20 bg-oled">
+    <div class="max-w-2xl mx-auto w-full h-full flex flex-col">
+      <div class="px-4 pt-3 pb-2 flex items-start justify-between gap-3 border-b border-border/60">
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold text-white">Chat chung</h2>
+          <p id="chat-subtitle" class="text-[11px] text-gray-500 leading-snug mt-0.5"></p>
+        </div>
+        <span id="chat-status-pill" class="shrink-0 text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400">Offline</span>
+      </div>
+      <div id="chat-list" class="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-2.5"></div>
+      <div class="px-3 py-2 border-t border-border bg-surface/95 flex gap-2">
+        <input type="text" id="chat-input" maxlength="500" placeholder="Nhắn gì đó cho mọi người..." class="flex-1 bg-oled border border-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') sendChatMessage()" />
+        <button onclick="sendChatMessage()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white active:scale-95">Gửi</button>
+      </div>
+    </div>
+  </main>
+
   <!-- VIEW 3: BOOKMARKS & STATS -->
   <main id="view-bookmarks" class="hidden p-4 max-w-2xl mx-auto space-y-4">
     <h2 class="text-base font-bold text-white">Dấu trang & Tiến độ đọc</h2>
@@ -214,7 +239,9 @@
         <button onclick="saveAndConnectFirebase()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white active:scale-95">Lưu & Kết nối Cloud</button>
         <button onclick="copyShareLinkWithConfig()" class="px-3.5 py-2 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-xs font-semibold text-indigo-300 active:scale-95">Copy link mời độc giả</button>
         <button onclick="clearFirebaseConfig()" class="px-3 py-2 rounded-xl bg-surface border border-border text-xs text-gray-400">Ngắt kết nối</button>
+        <button onclick="recalcAllNovelStats()" id="btn-recalc" class="px-3 py-2 rounded-xl bg-surface border border-border text-xs text-gray-300 active:scale-95">Tính lại vote/bình luận (Admin)</button>
       </div>
+      <p class="text-[11px] text-gray-500">Truyện đã có sẵn vote/bình luận từ trước: Admin bấm "Tính lại vote/bình luận" một lần để cập nhật tổng. Từ đó trở đi tổng tự cộng dồn.</p>
       <details class="text-[11px] text-gray-400 pt-1">
         <summary class="cursor-pointer text-indigo-300 font-medium">Xem hướng dẫn 4 bước bật Firebase miễn phí</summary>
         <ol class="list-decimal pl-4 mt-2 space-y-1 text-gray-400">
@@ -247,6 +274,10 @@
     <button onclick="switchMainTab('library')" id="nav-library" class="flex flex-col items-center gap-1 text-indigo-400 font-semibold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
       <span>Thư viện</span>
+    </button>
+    <button onclick="switchMainTab('chat')" id="nav-chat" class="flex flex-col items-center gap-1 text-gray-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+      <span>Chat chung</span>
     </button>
     <button onclick="switchMainTab('bookmarks')" id="nav-bookmarks" class="flex flex-col items-center gap-1 text-gray-400">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
@@ -341,6 +372,38 @@
           </div>
         </div>
       </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-semibold text-white">Bình luận theo đoạn</p>
+          <p class="text-[11px] text-gray-400 leading-snug">Chạm vào một đoạn văn để xem hoặc viết bình luận cho đoạn đó.</p>
+        </div>
+        <button id="btn-inline-toggle" onclick="toggleInlineComments()" class="shrink-0 px-3.5 py-1.5 rounded-xl border border-indigo-500 bg-indigo-500/20 text-xs font-semibold text-indigo-300">Bật</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: PARAGRAPH (INLINE) COMMENTS -->
+  <div id="para-drawer" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-surface border-t sm:border border-border w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[80vh] flex flex-col">
+      <div class="p-4 border-b border-border space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Bình luận đoạn (<span id="para-cmt-count">0</span>)</h3>
+          <button onclick="closeDrawer('para-drawer')" class="text-gray-400 hover:text-white text-sm px-2">Đóng</button>
+        </div>
+        <p id="para-quote" class="text-[11px] text-gray-400 italic border-l-2 border-indigo-500/60 pl-2 leading-relaxed"></p>
+      </div>
+      <div id="para-cmt-list" class="flex-1 min-h-[6rem] overflow-y-auto p-3 space-y-2.5"></div>
+      <div class="p-3 border-t border-border space-y-2">
+        <label class="flex items-center gap-1.5 text-[11px] text-gray-400 cursor-pointer">
+          <input type="checkbox" id="para-cmt-spoiler" class="rounded bg-oled border-border text-indigo-500" />
+          Ẩn Spoiler
+        </label>
+        <div class="flex gap-2">
+          <input type="text" id="para-cmt-input" maxlength="1000" placeholder="Viết bình luận cho đoạn này..." class="flex-1 bg-oled border border-border rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') postParagraphComment()" />
+          <button onclick="postParagraphComment()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white active:scale-95">Gửi</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -369,13 +432,6 @@
             <p class="text-xs text-white font-semibold" id="cloud-user-display">Tên user</p>
             <p class="text-[11px] text-gray-400" id="cloud-user-email">email@domain.com</p>
             <p class="text-[10px] text-gray-500 font-mono">UID: <span id="cloud-user-uid">...</span></p>
-          </div>
-          <div id="claim-admin-box" class="space-y-1.5">
-            <label class="text-[11px] text-gray-400">Kích hoạt quyền Admin (nếu bạn là chủ web)</label>
-            <div class="flex gap-2">
-              <input type="password" id="cloud-admin-secret" placeholder="Mã bí mật (mặc định: ADMIN2026)" class="flex-1 bg-oled border border-border rounded-xl px-3 py-1.5 text-xs text-white" />
-              <button onclick="claimCloudAdmin()" class="px-3 py-1.5 rounded-xl bg-amber-600 text-xs font-semibold text-white">Xác nhận</button>
-            </div>
           </div>
           <button onclick="cloudLogout()" class="w-full py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-300">Đăng xuất</button>
         </div>
@@ -422,6 +478,8 @@
       increment,
       query,
       orderBy,
+      limit,
+      getCountFromServer,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -435,8 +493,16 @@
     let fbDb = null;
     let isCloudConnected = false;
     let unsubComments = null;
+    let unsubStats = null;
+    let unsubChat = null;
+    let currentMainTab = 'library';
+    let chatMessages = [];
+    let chatForceBottom = true;
+    let chapterCommentsAll = [];
+    let activeParaIdx = null;
+    let paraForceBottom = false;
 
-    const DEFAULT_SETTINGS = { theme: 'oled', font: 'font-sans', fontSize: 17, lineHeight: 1.8 };
+    const DEFAULT_SETTINGS = { theme: 'oled', font: 'font-sans', fontSize: 17, lineHeight: 1.8, inlineComments: true };
 
     let appState = {
       user: { uid: null, name: 'Admin', email: '', role: 'admin' },
@@ -446,6 +512,8 @@
       comments: {},
       votes: {},
       userVoted: {},
+      novelStats: {},
+      chat: [],
       settings: { ...DEFAULT_SETTINGS }
     };
 
@@ -504,6 +572,8 @@
         comments: appState.comments,
         votes: appState.votes,
         userVoted: appState.userVoted,
+        novelStats: appState.novelStats,
+        chat: appState.chat,
         settings: appState.settings
       }));
     }
@@ -590,6 +660,8 @@
         syncRoleUI();
         renderLibrary();
 
+        if (currentMainTab === 'chat') startChat();
+
         onAuthStateChanged(fbAuth, async (user) => {
           if (user) {
             const userDocRef = doc(fbDb, 'users', user.uid);
@@ -602,8 +674,7 @@
               role = data.role || 'reader';
               displayName = data.name || displayName;
             } else {
-              const allUsers = await getDocs(collection(fbDb, 'users'));
-              if (allUsers.empty) role = 'admin';
+              // Tài khoản mới luôn là reader. Admin chỉ được đặt thủ công trong Firebase Console.
               await setDoc(userDocRef, {
                 name: displayName,
                 email: user.email,
@@ -689,6 +760,16 @@
           });
         });
 
+        try {
+          const statsSnap = await getDocs(collection(fbDb, 'novel_stats'));
+          const stats = {};
+          statsSnap.forEach(d => {
+            const st = d.data();
+            stats[d.id] = { votes: Math.max(0, st.votes || 0), comments: Math.max(0, st.comments || 0) };
+          });
+          appState.novelStats = stats;
+        } catch (e) { console.warn('Không tải được thống kê vote/bình luận:', e); }
+
         const cloudIds = new Set(cloudNovels.map(n => n.id));
         const localOnly = appState.novels.filter(n => !cloudIds.has(n.id) && !n.isCloud);
         appState.novels = [...cloudNovels, ...localOnly];
@@ -768,8 +849,7 @@
         const displayName = name || email.split('@')[0];
         await updateProfile(cred.user, { displayName });
 
-        const allUsers = await getDocs(collection(fbDb, 'users'));
-        const role = allUsers.empty ? 'admin' : 'reader';
+        const role = 'reader'; // Admin chỉ được đặt thủ công trong Firebase Console
         await setDoc(doc(fbDb, 'users', cred.user.uid), {
           name: displayName,
           email,
@@ -802,21 +882,6 @@
     window.cloudLogout = async function () {
       await signOut(fbAuth);
       closeModal('auth-modal');
-    };
-
-    window.claimCloudAdmin = async function () {
-      const secret = document.getElementById('cloud-admin-secret').value.trim();
-      if (secret !== 'ADMIN2026') {
-        alert('Sai mã kích hoạt Admin!');
-        return;
-      }
-      if (!fbAuth.currentUser) return;
-      await setDoc(doc(fbDb, 'users', fbAuth.currentUser.uid), { role: 'admin' }, { merge: true });
-      appState.user.role = 'admin';
-      saveMetaState();
-      syncRoleUI();
-      renderLibrary();
-      alert('Đã nâng cấp tài khoản lên quyền Admin!');
     };
 
     // ================= EPUB PARSER (JSZIP) =================
@@ -988,6 +1053,7 @@
         const prog = appState.progress[novel.id];
         const currentChap = prog ? prog.chapterIdx + 1 : 0;
         const pct = novel.chapterCount > 0 ? Math.round((currentChap / novel.chapterCount) * 100) : 0;
+        const stats = getNovelStats(novel.id);
 
         return `
           <div class="bg-card border border-border rounded-2xl p-3.5 flex gap-3.5 items-center hover:border-indigo-500/40 transition">
@@ -1002,8 +1068,10 @@
                 ${novel.isCloud ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 shrink-0">Cloud</span>' : ''}
               </div>
               <p class="text-xs text-gray-400 truncate">${escapeHtml(novel.author)}</p>
-              <div class="flex items-center gap-3 text-[11px] text-gray-400">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-gray-400">
                 <span>${novel.chapterCount} chương</span>
+                <span class="text-rose-300" title="Tổng lượt vote">♥ ${formatCount(stats.votes)}</span>
+                <span class="text-sky-300" title="Tổng bình luận">💬 ${formatCount(stats.comments)}</span>
                 ${prog ? `<span class="text-indigo-400 font-medium">Đang đọc Ch.${currentChap}</span>` : ''}
               </div>
               <div class="w-full h-1.5 bg-oled rounded-full overflow-hidden">
@@ -1030,10 +1098,12 @@
             await deleteDoc(d.ref);
           }
           await deleteDoc(doc(fbDb, 'novels', id));
+          await deleteDoc(doc(fbDb, 'novel_stats', id));
         } catch (e) { console.error(e); }
       }
       appState.novels = appState.novels.filter(n => n.id !== id);
       delete appState.progress[id];
+      delete appState.novelStats[id];
       saveMetaState();
       renderLibrary();
     };
@@ -1058,6 +1128,7 @@
       }
 
       activeNovel = book;
+      watchNovelStats(novelId);
       const savedProg = appState.progress[novelId];
       activeChapterIdx = targetChapter !== null ? targetChapter : (savedProg ? savedProg.chapterIdx : 0);
       if (activeChapterIdx >= book.chapters.length) activeChapterIdx = 0;
@@ -1069,6 +1140,7 @@
 
     window.closeReader = function () {
       if (unsubComments) { unsubComments(); unsubComments = null; }
+      if (unsubStats) { unsubStats(); unsubStats = null; }
       document.getElementById('view-reader').classList.add('hidden');
       activeNovel = null;
       renderLibrary();
@@ -1082,6 +1154,10 @@
 
       const bodyEl = document.getElementById('reader-body');
       bodyEl.innerHTML = `<h2 class="text-lg font-bold text-white mb-4">${escapeHtml(chap.title)}</h2>` + chap.html;
+      chapterCommentsAll = [];
+      activeParaIdx = null;
+      document.getElementById('para-drawer').classList.add('hidden');
+      indexParagraphs();
 
       document.getElementById('btn-prev-chap').disabled = activeChapterIdx === 0;
       document.getElementById('btn-next-chap').disabled = activeChapterIdx >= activeNovel.chapters.length - 1;
@@ -1250,6 +1326,95 @@
       `).join('');
     };
 
+    // ================= NOVEL-LEVEL STATS (TỔNG VOTE & BÌNH LUẬN) =================
+    function formatCount(n) {
+      n = Math.max(0, Number(n) || 0);
+      if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(n);
+    }
+
+    function getNovelStats(novelId) {
+      if (isCloudConnected) {
+        const st = appState.novelStats[novelId] || {};
+        return { votes: Math.max(0, st.votes || 0), comments: Math.max(0, st.comments || 0) };
+      }
+      const prefix = novelId + '_';
+      let votes = 0, comments = 0;
+      Object.entries(appState.votes).forEach(([k, v]) => { if (k.startsWith(prefix)) votes += Number(v) || 0; });
+      Object.entries(appState.comments).forEach(([k, arr]) => { if (k.startsWith(prefix)) comments += (arr || []).length; });
+      return { votes: Math.max(0, votes), comments };
+    }
+
+    function refreshNovelStatsUI() {
+      if (!activeNovel) return;
+      const st = getNovelStats(activeNovel.id);
+      document.getElementById('novel-total-votes').textContent = formatCount(st.votes);
+      document.getElementById('novel-total-cmts').textContent = formatCount(st.comments);
+    }
+
+    function watchNovelStats(novelId) {
+      if (unsubStats) { unsubStats(); unsubStats = null; }
+      refreshNovelStatsUI();
+      if (isCloudConnected && fbDb) {
+        unsubStats = onSnapshot(doc(fbDb, 'novel_stats', novelId), (snap) => {
+          const d = snap.exists() ? snap.data() : {};
+          appState.novelStats[novelId] = { votes: Math.max(0, d.votes || 0), comments: Math.max(0, d.comments || 0) };
+          refreshNovelStatsUI();
+        }, (err) => console.warn('Không theo dõi được thống kê:', err));
+      }
+    }
+
+    function bumpNovelStat(novelId, field, delta) {
+      if (isCloudConnected && fbDb) {
+        const st = appState.novelStats[novelId] || { votes: 0, comments: 0 };
+        st[field] = Math.max(0, (st[field] || 0) + delta);
+        appState.novelStats[novelId] = st;
+        saveMetaState();
+        setDoc(doc(fbDb, 'novel_stats', novelId), { [field]: increment(delta) }, { merge: true })
+          .catch(e => console.error('Lỗi cập nhật thống kê:', e));
+      }
+      refreshNovelStatsUI();
+    }
+
+    window.recalcAllNovelStats = async function () {
+      if (!isCloudConnected || !fbDb) { alert('Cần kết nối Cloud trước.'); return; }
+      if (appState.user.role !== 'admin') { alert('Chỉ Admin mới tính lại được thống kê.'); return; }
+      if (!confirm('Đếm lại toàn bộ vote & bình luận của mọi truyện? Truyện càng nhiều chương thì càng lâu.')) return;
+
+      const btn = document.getElementById('btn-recalc');
+      const oldLabel = btn.textContent;
+      btn.disabled = true;
+      try {
+        for (const n of appState.novels) {
+          let votes = 0, comments = 0;
+          const idxs = Array.from({ length: n.chapterCount || 0 }, (_, i) => i);
+          for (let s = 0; s < idxs.length; s += 10) {
+            btn.textContent = `Đang đếm "${n.title.slice(0, 18)}" ${Math.min(s + 10, idxs.length)}/${idxs.length}...`;
+            const results = await Promise.all(idxs.slice(s, s + 10).map(async (i) => {
+              const key = `${n.id}_${i}`;
+              const [vSnap, cSnap] = await Promise.all([
+                getDoc(doc(fbDb, 'votes', key)),
+                getCountFromServer(collection(fbDb, 'chapters_social', key, 'comments'))
+              ]);
+              return { v: vSnap.exists() ? Math.max(0, vSnap.data().count || 0) : 0, c: cSnap.data().count || 0 };
+            }));
+            results.forEach(r => { votes += r.v; comments += r.c; });
+          }
+          await setDoc(doc(fbDb, 'novel_stats', n.id), { votes, comments }, { merge: true });
+          appState.novelStats[n.id] = { votes, comments };
+        }
+        saveMetaState();
+        renderLibrary();
+        alert('Đã tính lại tổng vote & bình luận cho tất cả truyện!');
+      } catch (err) {
+        alert('Lỗi khi tính lại thống kê: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+      }
+    };
+
     // ================= REALTIME CLOUD + LOCAL VOTE & COMMENTS =================
     function getSocialKey() {
       return `${activeNovel.id}_${activeChapterIdx}`;
@@ -1271,12 +1436,12 @@
         unsubComments = onSnapshot(cmtQuery, (snapshot) => {
           const list = [];
           snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
-          renderCommentsList(list);
+          applyChapterComments(list);
         });
       } else {
         const count = appState.votes[key] || 0;
         updateVoteUI(count, !!appState.userVoted[key]);
-        renderCommentsList(appState.comments[key] || []);
+        applyChapterComments(appState.comments[key] || []);
       }
     }
 
@@ -1306,6 +1471,7 @@
       appState.votes[key] = newCount;
       saveMetaState();
       updateVoteUI(newCount, !alreadyVoted);
+      bumpNovelStat(activeNovel.id, 'votes', delta);
 
       if (isCloudConnected && fbDb) {
         try {
@@ -1327,6 +1493,7 @@
 
       const spoiler = document.getElementById('cmt-spoiler').checked;
       const key = getSocialKey();
+      const novelIdForStats = activeNovel.id;
       const cmtPayload = {
         user: appState.user.name || 'Độc giả',
         uid: appState.user.uid || 'local',
@@ -1342,6 +1509,7 @@
       if (isCloudConnected && fbDb) {
         try {
           await addDoc(collection(fbDb, 'chapters_social', key, 'comments'), cmtPayload);
+          bumpNovelStat(novelIdForStats, 'comments', 1);
         } catch (err) {
           alert('Không gửi được bình luận lên Cloud: ' + err.message);
         }
@@ -1349,19 +1517,24 @@
         if (!appState.comments[key]) appState.comments[key] = [];
         appState.comments[key].unshift({ id: 'cmt_' + Date.now(), ...cmtPayload });
         saveMetaState();
-        renderCommentsList(appState.comments[key]);
+        applyChapterComments(appState.comments[key]);
+        bumpNovelStat(novelIdForStats, 'comments', 1);
       }
     };
 
     window.deleteComment = async function (cmtId) {
+      if (!activeNovel) return;
       const key = getSocialKey();
+      const novelIdForStats = activeNovel.id;
       if (isCloudConnected && fbDb) {
         await deleteDoc(doc(fbDb, 'chapters_social', key, 'comments', cmtId));
+        bumpNovelStat(novelIdForStats, 'comments', -1);
       } else {
         if (!appState.comments[key]) return;
         appState.comments[key] = appState.comments[key].filter(c => c.id !== cmtId);
         saveMetaState();
-        renderCommentsList(appState.comments[key]);
+        applyChapterComments(appState.comments[key]);
+        bumpNovelStat(novelIdForStats, 'comments', -1);
       }
     };
 
@@ -1393,6 +1566,308 @@
         </div>
       `).join('');
     }
+
+    // ================= GLOBAL CHAT (CHAT CHUNG) =================
+    function fmtChatTime(ts) {
+      const d = new Date(ts);
+      const hm = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      if (d.toDateString() === new Date().toDateString()) return hm;
+      return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) + ' ' + hm;
+    }
+
+    function layoutChat() {
+      const v = document.getElementById('view-chat');
+      const h = document.getElementById('main-header');
+      const n = document.getElementById('main-bottom-nav');
+      if (!v || !h || !n) return;
+      v.style.top = h.offsetHeight + 'px';
+      v.style.bottom = n.offsetHeight + 'px';
+    }
+    window.addEventListener('resize', layoutChat);
+
+    function updateChatHeader() {
+      const pill = document.getElementById('chat-status-pill');
+      const sub = document.getElementById('chat-subtitle');
+      if (isCloudConnected) {
+        pill.textContent = 'Trực tuyến';
+        pill.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+        sub.textContent = fbAuth?.currentUser
+          ? `Bạn đang chat với tên "${appState.user.name}"`
+          : 'Ai cũng xem được. Đăng nhập để gửi tin nhắn.';
+      } else {
+        pill.textContent = 'Offline';
+        pill.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded bg-gray-800 text-gray-400';
+        sub.textContent = 'Chế độ Offline: tin nhắn chỉ lưu trên máy bạn. Kết nối Cloud để chat chung với mọi người.';
+      }
+    }
+
+    function startChat() {
+      if (unsubChat) { unsubChat(); unsubChat = null; }
+      chatForceBottom = true;
+      updateChatHeader();
+      if (isCloudConnected && fbDb) {
+        const q = query(collection(fbDb, 'global_chat'), orderBy('createdAt', 'desc'), limit(100));
+        unsubChat = onSnapshot(q, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          chatMessages = list.reverse();
+          renderChat();
+        }, (err) => {
+          console.error(err);
+          document.getElementById('chat-list').innerHTML =
+            `<p class="text-[11px] text-rose-300 text-center py-6">Không tải được chat (kiểm tra Firestore Rules cho collection "global_chat"): ${escapeHtml(err.message)}</p>`;
+        });
+      } else {
+        chatMessages = appState.chat || [];
+        renderChat();
+      }
+    }
+
+    function stopChat() {
+      if (unsubChat) { unsubChat(); unsubChat = null; }
+    }
+
+    function renderChat() {
+      const listEl = document.getElementById('chat-list');
+      if (!listEl) return;
+      if (chatMessages.length === 0) {
+        listEl.innerHTML = '<p class="text-[11px] text-gray-500 text-center py-10">Chưa có tin nhắn nào. Hãy nói câu đầu tiên nhé!</p>';
+        return;
+      }
+      const nearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 80;
+      const myUid = appState.user.uid;
+      const isAdmin = appState.user.role === 'admin';
+
+      listEl.innerHTML = chatMessages.map(m => {
+        const mine = myUid ? m.uid === myUid : (!isCloudConnected && m.uid === 'local');
+        const delBtn = (isAdmin || mine)
+          ? `<button onclick="deleteChatMessage('${escapeHtml(m.id)}')" class="text-rose-400">Xóa</button>`
+          : '';
+        const meta = `<div class="flex items-center gap-2 mt-0.5 px-1 text-[10px] text-gray-500"><span>${fmtChatTime(m.createdAt)}</span>${delBtn}</div>`;
+        if (mine) {
+          return `
+            <div class="flex flex-col items-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-3 py-2">
+                <p class="text-xs text-white whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
+              </div>
+              ${meta}
+            </div>`;
+        }
+        return `
+          <div class="flex flex-col items-start">
+            <div class="flex items-center gap-1.5 px-1 mb-0.5">
+              <span class="text-[11px] font-semibold text-gray-300">${escapeHtml(m.user || 'Độc giả')}</span>
+              ${m.role === 'admin' ? '<span class="text-[9px] px-1.5 rounded bg-amber-500/20 text-amber-300">Admin</span>' : ''}
+            </div>
+            <div class="max-w-[85%] rounded-2xl rounded-bl-md bg-card border border-border px-3 py-2">
+              <p class="text-xs text-gray-200 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
+            </div>
+            ${meta}
+          </div>`;
+      }).join('');
+
+      if (chatForceBottom || nearBottom) listEl.scrollTop = listEl.scrollHeight;
+      chatForceBottom = false;
+    }
+
+    window.sendChatMessage = async function () {
+      if (isCloudConnected && !fbAuth?.currentUser) {
+        openModal('auth-modal');
+        return;
+      }
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim().slice(0, 500);
+      if (!text) return;
+
+      const payload = {
+        user: appState.user.name || 'Độc giả',
+        uid: appState.user.uid || 'local',
+        role: appState.user.role,
+        text,
+        createdAt: Date.now()
+      };
+      input.value = '';
+      chatForceBottom = true;
+
+      if (isCloudConnected && fbDb) {
+        try {
+          await addDoc(collection(fbDb, 'global_chat'), payload);
+        } catch (err) {
+          input.value = text;
+          alert('Không gửi được tin nhắn: ' + err.message);
+        }
+      } else {
+        appState.chat = [...(appState.chat || []), { id: 'chat_' + Date.now(), ...payload }].slice(-200);
+        chatMessages = appState.chat;
+        saveMetaState();
+        renderChat();
+      }
+    };
+
+    window.deleteChatMessage = async function (id) {
+      if (isCloudConnected && fbDb) {
+        try {
+          await deleteDoc(doc(fbDb, 'global_chat', id));
+        } catch (err) {
+          alert('Không xóa được tin nhắn: ' + err.message);
+        }
+      } else {
+        appState.chat = (appState.chat || []).filter(m => m.id !== id);
+        chatMessages = appState.chat;
+        saveMetaState();
+        renderChat();
+      }
+    };
+
+    // ================= BÌNH LUẬN THEO ĐOẠN (INLINE) =================
+    // Lưu chung collection comments của chương, thêm trường p = số thứ tự đoạn (bình luận chương thì không có p).
+    function indexParagraphs() {
+      const bodyEl = document.getElementById('reader-body');
+      let i = 0;
+      bodyEl.querySelectorAll('p, blockquote, li').forEach(el => {
+        if (el.querySelector('p, blockquote, li')) return;
+        if (el.textContent.trim().length < 2) return;
+        el.dataset.pidx = String(i++);
+      });
+    }
+
+    function applyChapterComments(list) {
+      chapterCommentsAll = list || [];
+      renderCommentsList(chapterCommentsAll.filter(c => c.p == null));
+      decorateParagraphBadges();
+      renderParagraphDrawer();
+    }
+
+    function decorateParagraphBadges() {
+      const bodyEl = document.getElementById('reader-body');
+      if (!bodyEl) return;
+      bodyEl.querySelectorAll('.pbadge').forEach(b => b.remove());
+      if (appState.settings.inlineComments === false) return;
+      const counts = {};
+      chapterCommentsAll.forEach(c => { if (c.p != null) counts[c.p] = (counts[c.p] || 0) + 1; });
+      Object.entries(counts).forEach(([pIdx, n]) => {
+        const el = bodyEl.querySelector(`[data-pidx="${pIdx}"]`);
+        if (!el) return;
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = 'pbadge';
+        badge.textContent = '💬 ' + n;
+        el.appendChild(badge);
+      });
+    }
+
+    function openParagraphComments(idx) {
+      const el = document.querySelector(`#reader-body [data-pidx="${idx}"]`);
+      if (!el) return;
+      const clone = el.cloneNode(true);
+      clone.querySelectorAll('.pbadge').forEach(b => b.remove());
+      let text = clone.textContent.replace(/\s+/g, ' ').trim();
+      if (text.length > 140) text = text.slice(0, 140) + '…';
+      activeParaIdx = idx;
+      paraForceBottom = true;
+      document.getElementById('para-quote').textContent = text;
+      document.getElementById('para-cmt-input').value = '';
+      document.getElementById('para-cmt-spoiler').checked = false;
+      document.getElementById('para-drawer').classList.remove('hidden');
+      renderParagraphDrawer();
+    }
+
+    function renderParagraphDrawer() {
+      const drawer = document.getElementById('para-drawer');
+      if (activeParaIdx === null || drawer.classList.contains('hidden')) return;
+      const items = chapterCommentsAll
+        .filter(c => c.p === activeParaIdx)
+        .sort((a, b) => a.createdAt - b.createdAt);
+      document.getElementById('para-cmt-count').textContent = items.length;
+      const listEl = document.getElementById('para-cmt-list');
+      if (items.length === 0) {
+        listEl.innerHTML = '<p class="text-[11px] text-gray-500 text-center py-6">Chưa có bình luận nào cho đoạn này. Hãy mở bát nhé!</p>';
+        return;
+      }
+      const nearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 80;
+      listEl.innerHTML = items.map(c => `
+        <div class="bg-oled/80 border border-border/80 rounded-xl p-2.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-gray-200">${escapeHtml(c.user)}</span>
+              ${c.role === 'admin' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300">Admin</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] text-gray-500">${fmtChatTime(c.createdAt)}</span>
+              ${(appState.user.role === 'admin' || (appState.user.uid && appState.user.uid === c.uid))
+                ? `<button onclick="deleteComment('${escapeHtml(c.id)}')" class="text-[10px] text-rose-400">Xóa</button>`
+                : ''}
+            </div>
+          </div>
+          <p onclick="this.classList.toggle('revealed')" class="text-xs text-gray-300 leading-relaxed ${c.spoiler ? 'spoiler-blur' : ''}">
+            ${escapeHtml(c.text)}
+          </p>
+        </div>
+      `).join('');
+      if (paraForceBottom || nearBottom) listEl.scrollTop = listEl.scrollHeight;
+      paraForceBottom = false;
+    }
+
+    window.postParagraphComment = async function () {
+      if (!activeNovel || activeParaIdx === null) return;
+      if (isCloudConnected && !fbAuth?.currentUser) {
+        openModal('auth-modal');
+        return;
+      }
+      const input = document.getElementById('para-cmt-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const spoilerEl = document.getElementById('para-cmt-spoiler');
+      const key = getSocialKey();
+      const novelIdForStats = activeNovel.id;
+      const payload = {
+        user: appState.user.name || 'Độc giả',
+        uid: appState.user.uid || 'local',
+        role: appState.user.role,
+        text,
+        spoiler: spoilerEl.checked,
+        createdAt: Date.now(),
+        p: activeParaIdx
+      };
+
+      input.value = '';
+      spoilerEl.checked = false;
+      paraForceBottom = true;
+
+      if (isCloudConnected && fbDb) {
+        try {
+          await addDoc(collection(fbDb, 'chapters_social', key, 'comments'), payload);
+          bumpNovelStat(novelIdForStats, 'comments', 1);
+        } catch (err) {
+          input.value = text;
+          alert('Không gửi được bình luận lên Cloud: ' + err.message);
+        }
+      } else {
+        if (!appState.comments[key]) appState.comments[key] = [];
+        appState.comments[key].unshift({ id: 'cmt_' + Date.now(), ...payload });
+        saveMetaState();
+        applyChapterComments(appState.comments[key]);
+        bumpNovelStat(novelIdForStats, 'comments', 1);
+      }
+    };
+
+    window.toggleInlineComments = function () {
+      appState.settings.inlineComments = appState.settings.inlineComments === false;
+      saveMetaState();
+      applyReaderStyles();
+      decorateParagraphBadges();
+    };
+
+    // Chạm vào đoạn văn (hoặc huy hiệu 💬) để mở bình luận đoạn; bỏ qua khi đang bôi đen chữ hoặc chạm vào link.
+    document.getElementById('reader-body').addEventListener('click', (e) => {
+      if (!activeNovel || appState.settings.inlineComments === false) return;
+      if (e.target.closest('a')) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const el = e.target.closest('[data-pidx]');
+      if (el) openParagraphComments(Number(el.dataset.pidx));
+    });
 
     // ================= FONT & THEME SETTINGS =================
     window.updateReaderStyle = function (key, val) {
@@ -1432,6 +1907,15 @@
 
       document.getElementById('font-size-val').textContent = fontSize + 'px';
       document.getElementById('line-height-val').textContent = lineHeight;
+
+      const tg = document.getElementById('btn-inline-toggle');
+      if (tg) {
+        const on = appState.settings.inlineComments !== false;
+        tg.textContent = on ? 'Bật' : 'Tắt';
+        tg.className = on
+          ? 'shrink-0 px-3.5 py-1.5 rounded-xl border border-indigo-500 bg-indigo-500/20 text-xs font-semibold text-indigo-300'
+          : 'shrink-0 px-3.5 py-1.5 rounded-xl border border-border bg-card text-xs font-semibold text-gray-300';
+      }
     }
 
     // ================= UI HELPERS & NAVIGATION =================
@@ -1479,6 +1963,8 @@
       } else {
         authDot.className = 'w-2 h-2 rounded-full bg-indigo-400';
       }
+
+      if (currentMainTab === 'chat') { updateChatHeader(); renderChat(); }
     }
 
     window.exportBackupJSON = function () {
@@ -1517,7 +2003,8 @@
     };
 
     window.switchMainTab = function (tab) {
-      ['library', 'bookmarks', 'backup'].forEach(t => {
+      currentMainTab = tab;
+      ['library', 'chat', 'bookmarks', 'backup'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const navBtn = document.getElementById('nav-' + t);
         navBtn.className = t === tab
@@ -1525,6 +2012,7 @@
           : 'flex flex-col items-center gap-1 text-gray-400';
       });
       if (tab === 'bookmarks') renderGlobalBookmarks();
+      if (tab === 'chat') { layoutChat(); startChat(); } else { stopChat(); }
     };
 
     window.openDrawer = function (id) {
@@ -1543,7 +2031,6 @@
           document.getElementById('cloud-user-display').textContent = `${appState.user.name} (${appState.user.role.toUpperCase()})`;
           document.getElementById('cloud-user-email').textContent = appState.user.email;
           document.getElementById('cloud-user-uid').textContent = appState.user.uid;
-          document.getElementById('claim-admin-box').classList.toggle('hidden', appState.user.role === 'admin');
         } else {
           document.getElementById('cloud-logged-out-box').classList.remove('hidden');
           document.getElementById('cloud-logged-in-box').classList.add('hidden');
